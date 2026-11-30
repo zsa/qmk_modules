@@ -70,6 +70,11 @@ extern "C" {
  * from state the nRF holds locally, so there is no "unknown" case for them. */
 #define ZSA_RIGHT_TLM_FLAG_CHARGING 0x01u /* current actually entering the cell */
 #define ZSA_RIGHT_TLM_FLAG_USB      0x02u /* VBUS present on the right half */
+/* Low-battery warning, a level: set by the right half when, with no VBUS, the
+ * 30 s mean of its compensated cell voltage has reached 3200 mV; cleared when
+ * VBUS appears. Same bit as ZSA_BAT_FLAG_LOW_BATTERY. Older right halves leave
+ * it clear. */
+#define ZSA_RIGHT_TLM_FLAG_LOW_BATTERY 0x04u
 
 struct __attribute__((packed)) zsa_right_telemetry {
 	uint8_t version;                  /* ZSA_RIGHT_TLM_VERSION */

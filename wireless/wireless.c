@@ -2252,6 +2252,56 @@ static void dfu_led_task(void) {
     }
 }
 
+/* ---- Low-battery status LED flash ---- */
+
+/* Keyboards override this to drive their red status LEDs. */
+__attribute__((weak)) void zsa_wireless_low_battery_led(uint8_t left_red, uint8_t right_red) {
+    (void)left_red;
+    (void)right_red;
+}
+
+static bool low_bat_left_lit;
+static bool low_bat_right_lit;
+
+bool zsa_wireless_low_battery_left_lit(void) {
+    return low_bat_left_lit;
+}
+
+bool zsa_wireless_low_battery_right_lit(void) {
+    return low_bat_right_lit;
+}
+
+static bool low_bat_left_flag(void) {
+    return zsa_wireless_battery_fresh() && (nrf_battery_flags & ZSA_BAT_FLAG_LOW_BATTERY);
+}
+
+/* Wired telemetry only: wireless, the right nRF flashes its own LED. */
+static bool low_bat_right_flag(void) {
+    uint8_t flags;
+    return zsa_stm32_owns_right_bus() && right_tlm_valid && zsa_right_telemetry_flags(&right_tlm, &flags) &&
+           (flags & ZSA_RIGHT_TLM_FLAG_LOW_BATTERY);
+}
+
+/* Lights each red LED for ZSA_LOW_BAT_LED_ON_MS every ZSA_LOW_BAT_LED_PERIOD_MS
+ * while that half reports low battery. Runs after dfu_led_task(), which wins
+ * left red. Nothing is drawn in Sleep: zsa_wireless_sleep_changed() has
+ * already blanked the LEDs, so the state is dropped without a call. */
+static void low_battery_led_task(void) {
+    bool active   = idle_step == ZSA_IDLE_ACTIVE;
+    bool on_phase = active && power_gate == PG_OK && (timer_read32() % ZSA_LOW_BAT_LED_PERIOD_MS) < ZSA_LOW_BAT_LED_ON_MS;
+    bool left     = on_phase && !dfu_led_red_owned && low_bat_left_flag();
+    bool right    = on_phase && low_bat_right_flag();
+
+    if (left == low_bat_left_lit && right == low_bat_right_lit) {
+        return;
+    }
+    low_bat_left_lit  = left;
+    low_bat_right_lit = right;
+    if (active) {
+        zsa_wireless_low_battery_led(left ? ZSA_STATUS_LED_ON : ZSA_STATUS_LED_RELEASE, right ? ZSA_STATUS_LED_ON : ZSA_STATUS_LED_RELEASE);
+    }
+}
+
 #if defined(MCU_STM32) && defined(STM32F3XX)
 /* ---- STM32 STOP mode ----
  *
@@ -5067,6 +5117,7 @@ void bluetooth_task(void) {
     scan_diag_task();
 
     dfu_led_task();
+    low_battery_led_task();
 
     /* LSI frequency for the time spent in STOP */
     lsi_cal_task();

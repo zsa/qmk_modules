@@ -122,6 +122,19 @@ void zsa_wireless_dfu_led(uint8_t green, uint8_t red);
 bool zsa_wireless_dfu_led_green_owned(void);
 bool zsa_wireless_dfu_led_red_owned(void);
 
+/* Weak hook: the low-battery flash on each half's red status LED
+ * (enum zsa_status_led_state, ON or RELEASE). Left follows the left nRF's
+ * ZSA_BAT_FLAG_LOW_BATTERY; right follows the right's wired telemetry and is
+ * only lit while the STM32 owns the right half's bus. Never ON while the
+ * update indication owns left red, before the boot power gate opens, or in
+ * Sleep. Called only on a change. */
+void zsa_wireless_low_battery_led(uint8_t left_red, uint8_t right_red);
+
+/* True during the on-phase of that half's flash. Keyboards OR these into the
+ * layer state they paint on the same LED. */
+bool zsa_wireless_low_battery_left_lit(void);
+bool zsa_wireless_low_battery_right_lit(void);
+
 /* Send a query/command to the nRF */
 void zsa_wireless_query_ble_status(void);
 void zsa_wireless_query_battery(void);

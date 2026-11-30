@@ -408,7 +408,7 @@ struct __attribute__((packed)) zsa_ble_status {
 /* ZSA_MSG_EVT_BATTERY (4 bytes) */
 struct __attribute__((packed)) zsa_battery_status {
     uint8_t soc;         /* left half SOC, 0-100, or ZSA_BAT_SOC_UNKNOWN */
-    uint8_t flags;       /* left half; bit 0: charging, bit 1: USB present */
+    uint8_t flags;       /* left half; ZSA_BAT_FLAG_* */
     uint8_t right_soc;   /* right half SOC, 0-100, or ZSA_BAT_SOC_UNKNOWN */
     uint8_t right_flags; /* right half, same bits as `flags`; meaningful only
                           * while right_soc is known */
@@ -416,6 +416,14 @@ struct __attribute__((packed)) zsa_battery_status {
 
 #define ZSA_BAT_FLAG_CHARGING 0x01
 #define ZSA_BAT_FLAG_USB      0x02
+/* Low-battery warning of that half, a level re-sent with every EVT_BATTERY.
+ * Set by the half itself (zsa_low_battery.h on the nRF) when, with no VBUS,
+ * the 30 s mean of its compensated cell voltage has reached 3200 mV; it stays
+ * set until VBUS appears on that half. Below 3100 mV for 30 s the half ships
+ * itself without further notice. In `right_flags` it comes from the right's
+ * ESB snapshot or its 0x54 telemetry (ZSA_RIGHT_TLM_FLAG_LOW_BATTERY, same
+ * bit). Senders that predate it leave the bit clear. */
+#define ZSA_BAT_FLAG_LOW_BATTERY 0x04
 
 /* One half's charging detail. Every field has its own "could not read it"
  * value, and none of them is a reading the field can really take: 0 mA and a

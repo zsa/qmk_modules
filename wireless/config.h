@@ -246,6 +246,15 @@
 #    define ZSA_POWER_LED_PULSES 5
 #endif
 
+/* Low-battery flash on a half's red status LED: ZSA_LOW_BAT_LED_ON_MS lit
+ * every ZSA_LOW_BAT_LED_PERIOD_MS. */
+#ifndef ZSA_LOW_BAT_LED_PERIOD_MS
+#    define ZSA_LOW_BAT_LED_PERIOD_MS 4000u
+#endif
+#ifndef ZSA_LOW_BAT_LED_ON_MS
+#    define ZSA_LOW_BAT_LED_ON_MS 200u
+#endif
+
 /* Spacing of the CMD_HIBERNATE resend once the pulses are done, covering a
  * lost first frame. The nRF refuses to ship while USB is present, so a repeat
  * costs nothing. */
