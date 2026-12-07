@@ -1,0 +1,22 @@
+{
+    "module_name": "Auto Shift Layers",
+    "maintainer": "ZSA",
+    "license": "GPL-2.0-or-later",
+    "features": {
+        "auto_shift": true
+    },
+    "keycodes": [
+        {
+            "key": "ZSA_AUTO_SHIFT_LAYERS_TOGGLE",
+            "aliases": ["Z_AS_LT"]
+        },
+        {
+            "key": "ZSA_AUTO_SHIFT_LAYERS_ON",
+            "aliases": ["Z_AS_ON"]
+        },
+        {
+            "key": "ZSA_AUTO_SHIFT_LAYERS_OFF",
+            "aliases": ["Z_AS_OF"]
+        }
+    ]
+}
