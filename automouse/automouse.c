@@ -311,9 +311,11 @@ bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
         return false;
     }
 
-    if (IS_KEYEVENT(record->event) && !record->event.pressed && state.exit_key_held && KEYEQ(record->event.key, state.exit_key)) {
+    if (IS_KEYEVENT(record->event) && state.exit_key_held && KEYEQ(record->event.key, state.exit_key)) {
         state.exit_key_held = false;
-        return true;
+        if (!record->event.pressed) {
+            return true;
+        }
     }
 
     if (!automouse_any_enabled() || !state.is_active) {
