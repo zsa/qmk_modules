@@ -21,8 +21,7 @@ static struct {
     uint8_t            active_layer;    // mouse layer it raised
     bool               enabled[AUTOMOUSE_DEVICE_COUNT];
     bool               oneshot_triggered;
-    keypos_t           exit_key;       // key whose press ended the session, its release is not counted
-    bool               exit_key_held;
+    matrix_row_t       held_at_exit[MATRIX_ROWS];  // their releases belong to the session that ended
 } state = {
     .enabled = {[AUTOMOUSE_DEVICE_TRACKBALL] = AUTOMOUSE_ENABLED_TRACKBALL, [AUTOMOUSE_DEVICE_TRACKPAD] = AUTOMOUSE_ENABLED_TRACKPAD},
 };
@@ -282,13 +281,23 @@ void automouse_report_motion(int16_t dx, int16_t dy, uint8_t buttons) {
     automouse_accumulate(AUTOMOUSE_DEVICE_TRACKPAD, dx, dy, 0, 0, buttons);
 }
 
-// The source layer is recorded before this hook runs; below the mouse layer means transparent there.
 static bool automouse_is_transparent_press(keyrecord_t *record) {
-#if !defined(NO_ACTION_LAYER) && !defined(STRICT_LAYER_RELEASE)
+#ifdef AUTOMOUSE_HAS_SOURCE_LAYER_CACHE
     return IS_KEYEVENT(record->event) && automouse_transparent_exit_for(state.active_device) && read_source_layers_cache(record->event.key) < state.active_layer;
 #else
     return false;
 #endif
+}
+
+static bool automouse_forget_held_at_exit(keyrecord_t *record) {
+    if (!IS_KEYEVENT(record->event)) {
+        return false;
+    }
+    matrix_row_t *row      = &state.held_at_exit[record->event.key.row];
+    matrix_row_t  col_mask = (matrix_row_t)1 << record->event.key.col;
+    bool          was_held = *row & col_mask;
+    *row &= ~col_mask;
+    return was_held;
 }
 
 bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
@@ -311,11 +320,8 @@ bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
         return false;
     }
 
-    if (IS_KEYEVENT(record->event) && state.exit_key_held && KEYEQ(record->event.key, state.exit_key)) {
-        state.exit_key_held = false;
-        if (!record->event.pressed) {
-            return true;
-        }
+    if (automouse_forget_held_at_exit(record) && !record->event.pressed) {
+        return true;
     }
 
     if (!automouse_any_enabled() || !state.is_active) {
@@ -329,8 +335,9 @@ bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
     if (record->event.pressed && automouse_is_transparent_press(record)) {
         automouse_deactivate();
         state.last_keypress = timer_read();
-        state.exit_key      = record->event.key;
-        state.exit_key_held = true;
+        for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+            state.held_at_exit[row] = matrix_get_row(row);
+        }
         return true;
     }
 
