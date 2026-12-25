@@ -82,6 +82,23 @@
 #    define AUTOMOUSE_ONESHOT_TIMEOUT_TRACKPAD AUTOMOUSE_ONESHOT_TIMEOUT
 #endif
 
+// Exit on a press of a key that is transparent on the mouse layer. The global
+// AUTOMOUSE_TRANSPARENT_EXIT (presence = on) sets the default for both devices.
+#ifdef AUTOMOUSE_TRANSPARENT_EXIT
+#    define AUTOMOUSE_TRANSPARENT_EXIT_DEFAULT true
+#else
+#    define AUTOMOUSE_TRANSPARENT_EXIT_DEFAULT false
+#endif
+#ifndef AUTOMOUSE_TRANSPARENT_EXIT_TRACKBALL
+#    define AUTOMOUSE_TRANSPARENT_EXIT_TRACKBALL AUTOMOUSE_TRANSPARENT_EXIT_DEFAULT
+#endif
+#ifndef AUTOMOUSE_TRANSPARENT_EXIT_TRACKPAD
+#    define AUTOMOUSE_TRANSPARENT_EXIT_TRACKPAD AUTOMOUSE_TRANSPARENT_EXIT_DEFAULT
+#endif
+#if (AUTOMOUSE_TRANSPARENT_EXIT_TRACKBALL || AUTOMOUSE_TRANSPARENT_EXIT_TRACKPAD) && (defined(NO_ACTION_LAYER) || defined(STRICT_LAYER_RELEASE))
+#    error "Automouse transparent exit needs QMK's source layer cache, which NO_ACTION_LAYER or STRICT_LAYER_RELEASE removes"
+#endif
+
 // Compile-time default enable state per device. Set to false to keep a device
 // from triggering automouse at all (e.g. when only the other device has an
 // automouse layer configured). The runtime per-device API and keycodes can
