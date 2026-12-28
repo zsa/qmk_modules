@@ -67,6 +67,11 @@ This module replaces QMK's built-in auto mouse
 (`AUTOMOUSE_TIMEOUT`, `AUTOMOUSE_THRESHOLD`, `AUTOMOUSE_ONESHOT`, the
 `_TRACKBALL` / `_TRACKPAD` variants, ...) are listed in `automouse/automouse.h`.
 
+`AUTOMOUSE_TRANSPARENT_EXIT` (off by default; `_TRACKBALL` / `_TRACKPAD` take
+`true` or `false`) ends the session when a key that is transparent on the mouse
+layer is pressed. The key still runs. It needs QMK's source layer cache, so it
+cannot be combined with `NO_ACTION_LAYER` or `STRICT_LAYER_RELEASE`.
+
 ### busdev
 
 Supervises the devices on the shared I2C bus: detects when they are plugged

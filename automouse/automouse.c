@@ -21,6 +21,7 @@ static struct {
     uint8_t            active_layer;    // mouse layer it raised
     bool               enabled[AUTOMOUSE_DEVICE_COUNT];
     bool               oneshot_triggered;
+    matrix_row_t       held_at_exit[MATRIX_ROWS];  // their releases belong to the session that ended
 } state = {
     .enabled = {[AUTOMOUSE_DEVICE_TRACKBALL] = AUTOMOUSE_ENABLED_TRACKBALL, [AUTOMOUSE_DEVICE_TRACKPAD] = AUTOMOUSE_ENABLED_TRACKPAD},
 };
@@ -53,6 +54,10 @@ static bool automouse_oneshot_for(automouse_device_t dev) {
 
 static uint16_t automouse_oneshot_timeout_for(automouse_device_t dev) {
     return dev == AUTOMOUSE_DEVICE_TRACKPAD ? AUTOMOUSE_ONESHOT_TIMEOUT_TRACKPAD : AUTOMOUSE_ONESHOT_TIMEOUT_TRACKBALL;
+}
+
+static bool automouse_transparent_exit_for(automouse_device_t dev) {
+    return dev == AUTOMOUSE_DEVICE_TRACKPAD ? AUTOMOUSE_TRANSPARENT_EXIT_TRACKPAD : AUTOMOUSE_TRANSPARENT_EXIT_TRACKBALL;
 }
 
 static bool automouse_any_enabled(void) {
@@ -276,6 +281,25 @@ void automouse_report_motion(int16_t dx, int16_t dy, uint8_t buttons) {
     automouse_accumulate(AUTOMOUSE_DEVICE_TRACKPAD, dx, dy, 0, 0, buttons);
 }
 
+static bool automouse_is_transparent_press(keyrecord_t *record) {
+#ifdef AUTOMOUSE_HAS_SOURCE_LAYER_CACHE
+    return IS_KEYEVENT(record->event) && automouse_transparent_exit_for(state.active_device) && read_source_layers_cache(record->event.key) < state.active_layer;
+#else
+    return false;
+#endif
+}
+
+static bool automouse_forget_held_at_exit(keyrecord_t *record) {
+    if (!IS_KEYEVENT(record->event)) {
+        return false;
+    }
+    matrix_row_t *row      = &state.held_at_exit[record->event.key.row];
+    matrix_row_t  col_mask = (matrix_row_t)1 << record->event.key.col;
+    bool          was_held = *row & col_mask;
+    *row &= ~col_mask;
+    return was_held;
+}
+
 bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
     if (keycode == KC_AUTOMOUSE_TOGGLE) {
         if (record->event.pressed) {
@@ -296,10 +320,23 @@ bool process_record_automouse(uint16_t keycode, keyrecord_t *record) {
         return false;
     }
 
+    if (automouse_forget_held_at_exit(record) && !record->event.pressed) {
+        return true;
+    }
+
     if (!automouse_any_enabled() || !state.is_active) {
         // Track keypresses for the post-keypress delay only when layer is inactive
         if (record->event.pressed) {
             state.last_keypress = timer_read();
+        }
+        return true;
+    }
+
+    if (record->event.pressed && automouse_is_transparent_press(record)) {
+        automouse_deactivate();
+        state.last_keypress = timer_read();
+        for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
+            state.held_at_exit[row] = matrix_get_row(row);
         }
         return true;
     }
